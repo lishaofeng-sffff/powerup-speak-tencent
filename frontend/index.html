@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="PowerUp Speak — British English reading studio powered by Cambridge Power Up Level 2–3 scenes, Chinese free UK voice synthesis, 3-dimension scoring, and Friend PK challenges." />
+  <meta name="theme-color" content="#FFFBF7" />
+  <title>PowerUp Speak — British English Reading &amp; PK Studio</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4" />
+</head>
+<body>
+  <!-- Sticky Frosted iOS Navigation & 10-Scene Strip -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-mark" id="brandMarkIcon"></div>
+          <div class="brand-copy">
+            <h1 class="brand-title">PowerUp Speak</h1>
+            <span class="brand-sub">Level 2–3 · British English</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="profile-chip" id="profileBtn" aria-label="Edit player name">
+            <span class="icon" id="profileUserIcon"></span>
+            <span id="playerNameLabel">Doremi</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="scene-nav-wrap">
+        <nav class="scene-nav" id="sceneNav" role="tablist" aria-label="Learning scenes"></nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Optional Embedded Browser / Popup Sign-In Fallback -->
+    <section class="auth-fallback-banner" id="authFallbackBanner" hidden role="status" aria-live="polite">
+      <span id="authFallbackMsg">Sign-in pop-up blocked. Open in a full browser tab to sign in.</span>
+      <a class="auth-fallback-link" id="authFallbackLink" href="/" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a>
+    </section>
+
+    <!-- Optional Incoming Friend PK Challenge Banner -->
+    <section class="pk-incoming-banner" id="pkIncomingBanner" hidden aria-live="polite">
+      <div class="pk-incoming-left">
+        <div class="pk-incoming-icon"><span class="icon" id="pkBannerTrophyIcon"></span></div>
+        <div>
+          <div class="pk-incoming-title" id="pkIncomingTitle">Friend PK Challenge</div>
+          <div class="pk-incoming-sub" id="pkIncomingSub">Read the same story and beat their score!</div>
+        </div>
+      </div>
+      <button type="button" class="pk-incoming-dismiss" id="pkDismissBtn" aria-label="Dismiss PK banner"></button>
+    </section>
+
+    <!-- Center: Power Up L2-3 Scene Sentences, UK Read-Aloud & Switch Button -->
+    <section class="card reading-card" aria-label="Reading passage">
+      <div class="reading-meta">
+        <div class="meta-badges">
+          <span class="badge-level" id="passageLevelBadge">Level 2–3</span>
+          <span class="badge-grammar" id="passageGrammarBadge">Past Simple</span>
+        </div>
+        <button type="button" class="voice-engine-btn" id="voiceEngineBtn" aria-label="Choose teen voice">
+          <span class="voice-engine-dot" aria-hidden="true"></span>
+          <span id="voiceEngineLabel">Eva · 1.0x</span>
+        </button>
+      </div>
+
+      <div class="story-title-row">
+        <h2 class="story-title" id="storyTitle">Loading story...</h2>
+        <span class="story-unit" id="storyUnit">PU L2–3</span>
+      </div>
+
+      <div class="passage-box" id="passageBox">
+        <div class="sentences-list" id="sentencesList" aria-live="polite"></div>
+
+        <div class="keyword-tip" id="keywordTip" hidden>
+          <div id="keywordTipText"></div>
+          <button type="button" class="keyword-tip-play" id="keywordTipPlayBtn">
+            <span class="icon" id="keywordPlayIcon"></span>
+            <span>Hear UK</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="reading-controls">
+        <div class="listen-group">
+          <button type="button" class="btn-listen" id="listenBtn">
+            <span class="icon" id="listenBtnIcon"></span>
+            <span id="listenBtnText">Listen (UK)</span>
+          </button>
+
+          <div class="speed-segmented" role="group" aria-label="Reading speed">
+            <button type="button" class="speed-btn" data-speed="0.8" aria-pressed="false">0.8x</button>
+            <button type="button" class="speed-btn" data-speed="1.0" aria-pressed="true">1.0x</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn-mode" id="difficultyModeBtn" aria-pressed="false" title="Switch between 2 sentences (Normal) and 3 sentences (Hard)">
+          <span class="icon" id="difficultyModeIcon"></span>
+          <span id="difficultyModeText">Hard Mode</span>
+        </button>
+      </div>
+
+      <div class="switch-row">
+        <button type="button" class="btn-switch" id="switchStoryBtn">
+          <span class="icon" id="switchBtnIcon"></span>
+          <span>New Story</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Below Center: Follow-Along Recording & 3-Dimension Comparison -->
+    <section class="card studio-card" id="studioSection" aria-label="Shadowing and scoring">
+      <div class="studio-top">
+        <h2 class="section-heading">Read Aloud</h2>
+        <span class="rec-timer tabular" id="recTimer">00:00</span>
+      </div>
+
+      <div class="recorder-stage">
+        <div class="wave-canvas-wrap">
+          <canvas id="liveWaveCanvas" width="540" height="54" aria-label="Voice level waveform"></canvas>
+        </div>
+
+        <div class="record-controls-row">
+          <button type="button" class="btn-record" id="recordBtn">
+            <span class="icon" id="recordBtnIcon"></span>
+            <span id="recordBtnText">Tap to Record</span>
+          </button>
+        </div>
+
+        <p class="studio-status" id="studioStatus" hidden></p>
+
+        <div class="mic-fallback-bar" id="micFallbackBar" hidden>
+          <button type="button" class="btn-ghost-sm" id="demoHighBtn">
+            <span class="icon" id="demoHighIcon"></span>
+            <span>Sample 5 Stars</span>
+          </button>
+          <button type="button" class="btn-ghost-sm" id="demoRetryBtn">
+            <span class="icon" id="demoRetryIcon"></span>
+            <span>Sample 1 Star</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Score Results Panel -->
+      <div class="score-panel" id="scorePanel" hidden aria-live="polite">
+        <div class="score-hero" id="scoreHero">
+          <div class="star-row" id="starRow" aria-label="Star rating"></div>
+          <div class="score-badge" id="scoreBadge">5 Stars · Amazing!</div>
+        </div>
+
+        <div class="retry-callout" id="retryCallout" hidden>
+          <span class="retry-text" id="retryText">Try again!</span>
+          <button type="button" class="btn-retry" id="retryBtn">
+            <span class="icon" id="retryBtnIcon"></span>
+            <span>Try Again</span>
+          </button>
+        </div>
+
+        <div class="dim-grid" aria-label="Three score dimensions">
+          <div class="dim-card">
+            <div class="dim-head">
+              <span class="dim-name">Words</span>
+              <span class="dim-val tabular" id="dimWordsVal">0%</span>
+            </div>
+            <div class="dim-track"><div class="dim-fill" id="dimWordsBar"></div></div>
+          </div>
+
+          <div class="dim-card">
+            <div class="dim-head">
+              <span class="dim-name">Pronunciation</span>
+              <span class="dim-val tabular" id="dimPronVal">0%</span>
+            </div>
+            <div class="dim-track"><div class="dim-fill" id="dimPronBar"></div></div>
+          </div>
+
+          <div class="dim-card">
+            <div class="dim-head">
+              <span class="dim-name">Duration</span>
+              <span class="dim-val tabular" id="dimIntonVal">0%</span>
+            </div>
+            <div class="dim-track"><div class="dim-fill" id="dimIntonBar"></div></div>
+          </div>
+        </div>
+
+        <div class="compare-box">
+          <div class="compare-head">
+            <span class="compare-title">Playback</span>
+            <div class="compare-legend">
+              <span class="legend-item"><span class="legend-swatch uk"></span>Original</span>
+              <span class="legend-item"><span class="legend-swatch you"></span>Mine</span>
+            </div>
+          </div>
+          <canvas id="pitchCompareCanvas" width="540" height="68" aria-label="Voice curve comparison"></canvas>
+          <div class="compare-actions">
+            <div class="audio-pills">
+              <button type="button" class="btn-mini-audio" id="comparePlayUkBtn">
+                <span class="icon" id="compareUkIcon"></span>
+                <span id="compareUkText">Original</span>
+              </button>
+              <button type="button" class="btn-mini-audio" id="comparePlayMineBtn" disabled>
+                <span class="icon" id="compareMineIcon"></span>
+                <span id="compareMineText">My Recording</span>
+              </button>
+              <button type="button" class="btn-mini-audio" id="comparePlayBothBtn" disabled>
+                <span class="icon" id="compareBothIcon"></span>
+                <span id="compareBothText">Compare</span>
+              </button>
+              <button type="button" class="btn-mini-audio btn-save-score" id="saveScoreBtn" hidden>
+                <span id="saveScoreLabel">Save Score</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom: Friend PK Challenge Module -->
+    <section class="card pk-card" id="pkSection" aria-label="Friend PK Challenge">
+      <div class="pk-header">
+        <div class="pk-title-wrap">
+          <div class="pk-icon-badge"><span class="icon" id="pkTrophyIcon"></span></div>
+          <div>
+            <h2 class="pk-heading">Friend PK</h2>
+            <p class="pk-sub" id="pkSubtitle">Challenge a friend</p>
+          </div>
+        </div>
+        <span class="pk-status-pill" id="pkStatusPill">Ready</span>
+      </div>
+
+      <div class="pk-rivals-row" id="pkRivalsRow" aria-label="Select challenger"></div>
+
+      <div class="pk-versus">
+        <div class="pk-player">
+          <div class="pk-avatar is-you" id="pkYouAvatar">D</div>
+          <div class="pk-name" id="pkYouName">Doremi (You)</div>
+          <div class="pk-score-num tabular" id="pkYouScore">--</div>
+          <div class="pk-mini-stars" id="pkYouStars"></div>
+        </div>
+
+        <div class="pk-vs-pill" aria-hidden="true">VS</div>
+
+        <div class="pk-player">
+          <div class="pk-avatar is-rival" id="pkRivalAvatar">O</div>
+          <div class="pk-name" id="pkRivalName">Oliver</div>
+          <div class="pk-score-num tabular" id="pkRivalScore">88%</div>
+          <div class="pk-mini-stars" id="pkRivalStars"></div>
+          <button type="button" class="pk-voice-pill" id="pkRivalPlayBtn" hidden>
+            <span class="icon" id="pkRivalPlayIcon"></span>
+            <span>Hear Voice</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="pk-verdict" id="pkVerdict">Finish a recording to start a head-to-head PK!</p>
+
+      <div class="pk-cta-row">
+        <button type="button" class="btn-share-pk" id="sharePkBtn" disabled>
+          <span class="icon" id="sharePkIcon"></span>
+          <span>Share PK Challenge</span>
+        </button>
+        <button type="button" class="btn-pk-secondary" id="previewPkBtn" disabled>
+          <span class="icon" id="previewPkIcon"></span>
+          <span>Friend View</span>
+        </button>
+      </div>
+
+      <!-- Compact Live Scene / PK Room Leaderboard -->
+      <div class="leaderboard-wrap" id="leaderboardWrap" hidden>
+        <div class="leaderboard-head">
+          <span class="leaderboard-title" id="leaderboardTitle">Top Readers</span>
+          <span class="leaderboard-sub" id="leaderboardSub">Live scores</span>
+        </div>
+        <div class="leaderboard-list" id="leaderboardList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Share PK Challenge Sheet -->
+  <dialog class="ios-sheet" id="shareModal" aria-labelledby="shareModalTitle">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h3 class="sheet-title" id="shareModalTitle">Share PK Challenge</h3>
+        <button type="button" class="sheet-close" id="closeShareModal" aria-label="Close share sheet"></button>
+      </div>
+
+      <div class="poster-preview-wrap">
+        <canvas id="pkPosterCanvas" width="760" height="460" aria-label="PK Challenge Card"></canvas>
+      </div>
+
+      <div class="share-link-box">
+        <input type="text" class="share-link-input" id="shareLinkInput" readonly aria-label="Shareable PK link" />
+        <button type="button" class="btn-copy-pill" id="copyLinkBtn">
+          <span class="icon" id="copyLinkIcon"></span>
+          <span>Copy</span>
+        </button>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="sheet-btn-primary" id="downloadPosterBtn">
+          <span class="icon" id="downloadPosterIcon"></span>
+          <span>Save PK Card</span>
+        </button>
+        <button type="button" class="sheet-btn-secondary" id="nativeShareBtn">
+          <span class="icon" id="nativeShareIcon"></span>
+          <span>Send to Friend</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Player Name Sheet -->
+  <dialog class="ios-sheet" id="profileModal" aria-labelledby="profileModalTitle">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h3 class="sheet-title" id="profileModalTitle">Speaker Profile</h3>
+        <button type="button" class="sheet-close" id="closeProfileModal" aria-label="Close profile sheet"></button>
+      </div>
+      <div>
+        <label class="field-label" for="playerNameInput">Your Display Name (for PK Cards)</label>
+        <input type="text" id="playerNameInput" class="ios-input" maxlength="18" placeholder="Enter name" />
+      </div>
+      <button type="button" class="sheet-btn-primary" id="saveProfileBtn">
+        <span class="icon" id="saveProfileIcon"></span>
+        <span>Save Name</span>
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Voice Timbre Sheet -->
+  <dialog class="ios-sheet" id="engineModal" aria-labelledby="engineModalTitle">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h3 class="sheet-title" id="engineModalTitle">Voice Timbre</h3>
+        <button type="button" class="sheet-close" id="closeEngineModal" aria-label="Close voice sheet"></button>
+      </div>
+      <p class="reading-hint" style="font-size: 13px; color: var(--ink-secondary); margin: 0;">
+        Choose a natural teenage reading voice. Eva (1.0x) is selected by default.
+      </p>
+      <div class="engine-section-label">Teen Voice Timbre</div>
+      <div class="engine-list" id="engineList"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/icons.js?v=3"></script>
+  <script src="/static/local-client.js?v=1"></script>
+  <script src="/static/app.js?v=4"></script>
+</body>
+</html>

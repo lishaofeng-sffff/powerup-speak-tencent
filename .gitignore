@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.env
+data/powerup.db
+data/powerup.db-shm
+data/powerup.db-wal
+.DS_Store
+*.log
+data/recordings/

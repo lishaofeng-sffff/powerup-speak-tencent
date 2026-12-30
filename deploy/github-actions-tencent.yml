@@ -1,0 +1,48 @@
+name: Deploy to Tencent Cloud
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check SSH secret configured
+        id: check_secret
+        env:
+          SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "TENCENT_SSH_KEY secret is not set yet. Skipping automatic SSH deploy."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to Tencent Cloud Lighthouse (119.29.173.17)
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
+          SSH_HOST: ${{ secrets.TENCENT_HOST || '119.29.173.17' }}
+          SSH_USER: ${{ secrets.TENCENT_USER || 'ubuntu' }}
+          SSH_PORT: ${{ secrets.TENCENT_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" "
+            set -euo pipefail
+            if [ ! -d ~/powerup-speak-cn/.git ]; then
+              git clone https://github.com/lishaofeng-sffff/powerup-speak-tencent.git ~/powerup-speak-cn
+            else
+              cd ~/powerup-speak-cn && git fetch origin main && git reset --hard origin/main
+            fi
+            cd ~/powerup-speak-cn && bash deploy-ubuntu.sh
+          "
