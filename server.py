@@ -257,12 +257,20 @@ class PowerUpHandler(BaseHTTPRequestHandler):
             )
             if result.get("status") == "audio":
                 native_speed = float(result.get("native_speed", speed))
+                engine_hdr = (
+                    str(result.get("engine_label", "Eva"))
+                    .replace("·", "-")
+                    .encode("ascii", "ignore")
+                    .decode("ascii")
+                    .strip()
+                    or "Eva"
+                )
                 self._send_bytes(
                     result["audio_bytes"],
                     result["media_type"],
                     status=HTTPStatus.OK,
                     extra_headers={
-                        "X-TTS-Engine": str(result.get("engine_label", "Eva")),
+                        "X-TTS-Engine": engine_hdr,
                         "X-TTS-Native-Speed": f"{native_speed:.2f}",
                         "Cache-Control": "public, max-age=86400",
                     },

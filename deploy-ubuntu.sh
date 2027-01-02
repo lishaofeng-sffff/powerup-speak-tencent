@@ -1,39 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# PowerUp Speak — Ubuntu 24.04 一键安装与常驻启动脚本（腾讯云轻量应用服务器）
+# PowerUp Speak — Ubuntu 24.04 一键安装与常驻启动脚本（腾讯云轻量应用服务器 / TAT 兼容）
 APP_DIR="/opt/powerup-speak"
 SERVICE_NAME="powerup-speak"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RUN_USER="${USER:-$(id -un)}"
+SUDO=""
+if [ "$(id -u)" -ne 0 ]; then
+  SUDO="sudo"
+fi
 
-echo "==> 1/4 安装文件到 ${APP_DIR} ..."
-sudo mkdir -p "${APP_DIR}"
-sudo cp -r "${SRC_DIR}/backend" "${SRC_DIR}/frontend" "${SRC_DIR}/data" "${SRC_DIR}/server.py" "${SRC_DIR}/.env.example" "${APP_DIR}/"
+echo "==> 1/4 安装文件到 ${APP_DIR} (运行用户: ${RUN_USER}) ..."
+${SUDO} mkdir -p "${APP_DIR}"
+${SUDO} cp -r "${SRC_DIR}/backend" "${SRC_DIR}/frontend" "${SRC_DIR}/data" "${SRC_DIR}/server.py" "${SRC_DIR}/.env.example" "${APP_DIR}/"
 if [ -f "${SRC_DIR}/setup-https.sh" ]; then
-  sudo cp "${SRC_DIR}/setup-https.sh" "${APP_DIR}/"
-  sudo chmod +x "${APP_DIR}/setup-https.sh"
+  ${SUDO} cp "${SRC_DIR}/setup-https.sh" "${APP_DIR}/"
+  ${SUDO} chmod +x "${APP_DIR}/setup-https.sh"
 fi
 
 if [ ! -f "${APP_DIR}/.env" ]; then
-  sudo cp "${APP_DIR}/.env.example" "${APP_DIR}/.env"
+  ${SUDO} cp "${SRC_DIR}/.env.example" "${APP_DIR}/.env"
   echo "==> 已创建 ${APP_DIR}/.env（如需实时合成全部故事语音，请填入 MINIMAX_API_KEY 后执行 sudo systemctl restart ${SERVICE_NAME}）"
 fi
 
-sudo chown -R "${USER}:${USER}" "${APP_DIR}"
+${SUDO} chown -R "${RUN_USER}:${RUN_USER}" "${APP_DIR}"
 
 echo "==> 2/4 检查 Python 3 ..."
 PYTHON_BIN="$(command -v python3)"
 echo "    Using: ${PYTHON_BIN} ($(${PYTHON_BIN} --version))"
 
 echo "==> 3/4 配置 systemd 后台常驻服务 (${SERVICE_NAME}) ..."
-sudo tee "/etc/systemd/system/${SERVICE_NAME}.service" >/dev/null <<EOF
+${SUDO} tee "/etc/systemd/system/${SERVICE_NAME}.service" >/dev/null <<EOF
 [Unit]
 Description=PowerUp Speak (China Direct Edition)
 After=network.target
 
 [Service]
 Type=simple
-User=${USER}
+User=${RUN_USER}
 WorkingDirectory=${APP_DIR}
 EnvironmentFile=${APP_DIR}/.env
 ExecStart=${PYTHON_BIN} ${APP_DIR}/server.py
@@ -44,9 +49,9 @@ RestartSec=3
 WantedBy=multi-user.target
 EOF
 
-sudo systemctl daemon-reload
-sudo systemctl enable "${SERVICE_NAME}"
-sudo systemctl restart "${SERVICE_NAME}"
+${SUDO} systemctl daemon-reload
+${SUDO} systemctl enable "${SERVICE_NAME}"
+${SUDO} systemctl restart "${SERVICE_NAME}"
 
 echo "==> 4/4 验证本地服务健康状态 ..."
 sleep 1.5
